@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Kindred — Our Jar of Notes</title>
+    <!-- iOS Home Screen / Mobile App Meta -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Kindred">
+    <meta name="theme-color" content="#FAF7F2">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Fraunces -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Fraunces', 'serif'],
+                    },
+                    colors: {
+                        cream: '#FAF7F2',
+                        sand: '#F2ECE1',
+                        charcoal: '#2D2A26',
+                        taupe: '#7A7267',
+                        rose: {
+                            soft: '#F4DFDF',
+                            dusty: '#D48C8C',
+                            deep: '#B36666',
+                        },
+                        sage: {
+                            soft: '#E3EAE4',
+                            muted: '#7B9982',
+                            deep: '#56735C',
+                        },
+                        honey: {
+                            soft: '#F7EED3',
+                            warm: '#D4A853',
+                        },
+                        lavender: {
+                            soft: '#EBE6F2',
+                            muted: '#8E7CA6',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 8px 30px rgba(45, 42, 38, 0.06)',
+                        'card': '0 4px 20px rgba(45, 42, 38, 0.04)',
+                        'float': '0 12px 32px rgba(179, 102, 102, 0.22)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF7F2;
+            color: #2D2A26;
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 0px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #E2DACD; border-radius: 9999px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92); }
+            70% { opacity: 1; transform: scale(1.02); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes heartBeat {
+            0% { transform: scale(1); }
+            30% { transform: scale(1.3); }
+            60% { transform: scale(0.95); }
+            100% { transform: scale(1); }
+        }
+        .animate-slide-up { animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-pop-in { animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-heart { animation: heartBeat 0.4s ease-in-out; }
+        .bg-paper {
+            background-image: radial-gradient(#E5DEC9 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="bg-paper min-h-screen flex flex-col antialiased selection:bg-rose-soft selection:text-charcoal">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-screen" class="fixed inset-0 bg-cream z-50 flex flex-col items-center justify-center transition-opacity duration-500">
+        <div class="w-12 h-12 rounded-2xl bg-rose-soft flex items-center justify-center text-rose-deep mb-4 animate-pulse">
+            <i data-lucide="heart" class="w-6 h-6 fill-current"></i>
+        </div>
+        <p class="font-serif text-lg text-charcoal">Opening your jar of notes...</p>
+    </div>
+
+    <!-- 1. SIGNED-OUT VIEW (Google Sign-In) -->
+    <div id="auth-view" class="hidden flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-soft border border-sand p-7 sm:p-9 text-center animate-pop-in">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-rose-soft text-rose-deep mb-5">
+                <i data-lucide="sparkles" class="w-8 h-8"></i>
+            </div>
+            <h1 class="font-serif text-3xl font-semibold text-charcoal tracking-tight">Kindred</h1>
+            <p class="text-taupe text-sm mt-2 mb-8 leading-relaxed">
+                Our private jar of compliments, appreciations, and sweet reminders. Sign in with Google to enter.
+            </p>
+
+            <button id="google-signin-btn"
+                class="w-full py-3.5 px-5 rounded-2xl bg-charcoal text-cream font-medium hover:bg-charcoal/90 active:scale-[0.98] transition-all shadow-sm flex items-center justify-center gap-3">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#FFFFFF" d="M21.35 11.1h-9.18v2.73h5.51c-.24 1.27-.96 2.34-2.04 3.06v2.54h3.3c1.93-1.78 3.04-4.4 3.04-7.5 0-.55-.05-1.08-.13-1.6z"/>
+                    <path fill="#E3EAE4" d="M12.17 22c2.76 0 5.08-.91 6.77-2.47l-3.3-2.54c-.92.62-2.1.99-3.47.99-2.67 0-4.93-1.8-5.74-4.22H3.02v2.62A10.17 10.17 0 0 0 12.17 22z"/>
+                    <path fill="#F7EED3" d="M6.43 13.76a6.1 6.1 0 0 1 0-3.92V7.22H3.02a10.17 10.17 0 0 0 0 9.16l3.41-2.62z"/>
+                    <path fill="#F4DFDF" d="M12.17 5.62c1.5 0 2.85.52 3.91 1.53l2.93-2.93C17.24 2.57 14.93 1.6 12.17 1.6A10.17 10.17 0 0 0 3.02 7.22l3.41 2.62c.81-2.42 3.07-4.22 5.74-4.22z"/>
+                </svg>
+                <span>Continue with Google</span>
+            </button>
+
+            <p id="auth-error-msg" class="hidden mt-4 text-xs text-rose-deep bg-rose-soft/50 border border-rose-dusty/30 rounded-xl p-3 leading-relaxed text-left"></p>
+
+            <p class="text-[11px] text-taupe mt-6 flex items-center justify-center gap-1.5">
+                <i data-lucide="lock" class="w-3 h-3"></i>
+                <span>Private to authorized accounts only</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- 2. ACCESS RESTRICTED VIEW (Shown on Firestore permission-denied) -->
+    <div id="restricted-view" class="hidden flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-soft border border-sand p-7 sm:p-9 text-center animate-pop-in">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-rose-soft text-rose-deep mb-4">
+                <i data-lucide="shield-alert" class="w-7 h-7"></i>
+            </div>
+            <h2 class="font-serif text-2xl font-semibold text-charcoal">Access Restricted</h2>
+            <p class="text-taupe text-sm mt-2 mb-6 leading-relaxed">
+                This jar is private to its two owners. The Google account
+                <span id="restricted-email" class="font-medium text-charcoal break-all"></span>
+                does not have permission to view or add notes.
+            </p>
+            <button id="restricted-signout-btn"
+                class="w-full py-3 px-5 rounded-2xl bg-cream border border-sand text-charcoal font-medium text-sm hover:bg-sand/50 transition-all flex items-center justify-center gap-2">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Sign Out & Switch Account</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. MAIN APPLICATION VIEW -->
+    <div id="app-view" class="hidden flex-1 flex flex-col max-w-2xl w-full mx-auto px-4 sm:px-6 pb-28">
+        
+        <!-- Header -->
+        <header class="sticky top-0 z-30 pt-4 pb-3 bg-cream/90 backdrop-blur-md -mx-4 px-4 sm:-mx-6 sm:px-6 border-b border-sand/60 mb-6">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 shrink-0 rounded-2xl bg-rose-soft text-rose-deep flex items-center justify-center shadow-sm">
+                        <i data-lucide="heart" class="w-5 h-5 fill-current"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-serif text-xl font-semibold text-charcoal leading-tight">Kindred</h1>
+                            <span id="status-dot" title="Connected to Firestore" class="w-2 h-2 rounded-full bg-sage-muted"></span>
+                        </div>
+                        <p id="header-user-info" class="text-[11px] text-taupe truncate">Signed in</p>
+                    </div>
+                </div>
+
+                <button id="signout-btn" title="Sign Out"
+                    class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border border-sand text-xs font-medium text-taupe hover:text-charcoal hover:bg-sand/40 transition-all shadow-sm">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Sign Out</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats & Pull from the Jar -->
+        <section class="mb-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div class="bg-white/85 border border-sand rounded-2xl px-4 py-3 flex items-center justify-between sm:justify-start gap-5 flex-1 shadow-sm">
+                <div>
+                    <p class="text-xs font-medium text-charcoal"><span id="stat-total">0</span> sweet notes</p>
+                    <p class="text-[11px] text-taupe"><span id="stat-favs">0</span> favorited</p>
+                </div>
+                <div class="h-7 w-px bg-sand"></div>
+                <div>
+                    <p id="connection-label" class="text-[11px] font-medium text-sage-deep">Live sync active</p>
+                    <p class="text-[10px] text-taupe">Protected by Google Auth</p>
+                </div>
+            </div>
+
+            <button id="random-note-btn"
+                class="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-honey-soft text-charcoal border border-honey-warm/30 hover:bg-honey-warm/20 active:scale-[0.98] transition-all font-medium text-sm shadow-sm">
+                <i data-lucide="dices" class="w-4 h-4 text-amber-700"></i>
+                <span>Pull from the Jar</span>
+            </button>
+        </section>
+
+        <!-- Filter Tabs -->
+        <nav class="flex items-center gap-2 overflow-x-auto pb-2 mb-4 no-scrollbar" id="filter-tabs">
+            <button data-filter="all" class="filter-tab active shrink-0 px-4 py-2 rounded-full text-xs font-medium transition-all bg-charcoal text-cream">
+                All Notes
+            </button>
+            <button data-filter="for-me" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs font-medium transition-all bg-white text-taupe border border-sand hover:text-charcoal">
+                For Me
+            </button>
+            <button data-filter="from-me" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs font-medium transition-all bg-white text-taupe border border-sand hover:text-charcoal">
+                From Me
+            </button>
+            <button data-filter="favorites" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs font-medium transition-all bg-white text-taupe border border-sand hover:text-charcoal flex items-center gap-1.5">
+                <i data-lucide="heart" class="w-3 h-3"></i>
+                <span>Favorites</span>
+            </button>
+        </nav>
+
+        <!-- Live Shared Feed -->
+        <main id="notes-feed" class="space-y-4">
+            <!-- Notes rendered dynamically from Firestore -->
+        </main>
+    </div>
+
+    <!-- Floating Action Button (Send a Note) -->
+    <div id="fab-container" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-30">
+        <button id="open-composer-btn"
+            class="flex items-center gap-2.5 px-6 py-4 rounded-full bg-rose-deep text-white font-medium shadow-float hover:bg-rose-deep/95 hover:scale-[1.02] active:scale-[0.97] transition-all">
+            <i data-lucide="pen-line" class="w-5 h-5"></i>
+            <span>Add a Compliment</span>
+        </button>
+    </div>
+
+    <!-- COMPOSER MODAL -->
+    <div id="composer-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div id="composer-backdrop" class="absolute inset-0 bg-charcoal/40 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-soft border border-sand p-6 animate-slide-up z-10 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-5">
+                <div>
+                    <h2 class="font-serif text-xl font-semibold text-charcoal">Write a Note</h2>
+                    <p class="text-xs text-taupe">Posting as <span id="composer-sender" class="font-medium text-charcoal">You</span></p>
+                </div>
+                <button id="close-composer-btn" class="p-2 rounded-full bg-cream text-taupe hover:text-charcoal transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="note-form" class="space-y-5">
+                <div>
+                    <textarea id="note-text" rows="4" required maxlength="600"
+                        placeholder="I loved the way you smiled when..."
+                        class="w-full px-4 py-3.5 rounded-2xl bg-cream border border-sand text-charcoal placeholder:text-taupe/60 focus:outline-none focus:ring-2 focus:ring-rose-dusty/40 focus:border-rose-dusty transition-all resize-none text-base leading-relaxed"></textarea>
+                    <div class="flex justify-end mt-1">
+                        <span id="char-count" class="text-[11px] text-taupe">0 / 600</span>
+                    </div>
+                </div>
+
+                <!-- Category Tags -->
+                <div>
+                    <label class="block text-xs font-medium uppercase tracking-wider text-taupe mb-2.5">Category</label>
+                    <div class="flex flex-wrap gap-2" id="category-picker"></div>
+                </div>
+
+                <!-- Mood Color Accents -->
+                <div>
+                    <label class="block text-xs font-medium uppercase tracking-wider text-taupe mb-2.5">Mood Color</label>
+                    <div class="flex items-center gap-3" id="vibe-picker">
+                        <button type="button" data-vibe="cream" class="vibe-btn active w-9 h-9 rounded-full bg-white border-2 border-charcoal shadow-sm transition-transform hover:scale-110" title="Classic Paper"></button>
+                        <button type="button" data-vibe="rose" class="vibe-btn w-9 h-9 rounded-full bg-rose-soft border-2 border-transparent shadow-sm transition-transform hover:scale-110" title="Warm Rose"></button>
+                        <button type="button" data-vibe="sage" class="vibe-btn w-9 h-9 rounded-full bg-sage-soft border-2 border-transparent shadow-sm transition-transform hover:scale-110" title="Soft Sage"></button>
+                        <button type="button" data-vibe="honey" class="vibe-btn w-9 h-9 rounded-full bg-honey-soft border-2 border-transparent shadow-sm transition-transform hover:scale-110" title="Golden Honey"></button>
+                        <button type="button" data-vibe="lavender" class="vibe-btn w-9 h-9 rounded-full bg-lavender-soft border-2 border-transparent shadow-sm transition-transform hover:scale-110" title="Calm Lavender"></button>
+                    </div>
+                </div>
+
+                <button type="submit" id="submit-note-btn"
+                    class="w-full py-3.5 px-6 rounded-2xl bg-charcoal text-cream font-medium hover:bg-charcoal/90 active:scale-[0.98] transition-all shadow-sm flex items-center justify-center gap-2">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>Send to Our Jar</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- PULL FROM THE JAR MODAL -->
+    <div id="random-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4">
+        <div id="random-backdrop" class="absolute inset-0 bg-charcoal/40 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-md bg-white rounded-3xl shadow-soft border border-sand p-6 sm:p-8 animate-pop-in z-10 text-center">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-honey-soft text-amber-700 mb-4">
+                <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </div>
+            <p class="text-xs font-medium uppercase tracking-widest text-taupe mb-4">A Reminder From Our Jar</p>
+
+            <div id="random-note-card" class="rounded-2xl p-6 mb-6 text-left border border-sand/60">
+                <p id="random-note-text" class="font-serif text-xl text-charcoal leading-relaxed mb-4 whitespace-pre-wrap"></p>
+                <div class="flex items-center justify-between text-xs text-taupe pt-3 border-t border-charcoal/10">
+                    <span id="random-note-meta" class="font-medium"></span>
+                    <span id="random-note-tag" class="px-2.5 py-1 rounded-full bg-white/70"></span>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button id="pull-another-btn" class="flex-1 py-3 px-4 rounded-2xl bg-cream border border-sand text-charcoal font-medium text-sm hover:bg-sand/50 transition-all flex items-center justify-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span>Pull Another</span>
+                </button>
+                <button id="close-random-btn" class="flex-1 py-3 px-4 rounded-2xl bg-charcoal text-cream font-medium text-sm hover:bg-charcoal/90 transition-all">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIREBASE v10+ MODULAR SDK & APP LOGIC -->
+    <script type="module">
+        // =========================================================================
+        // 1. FIREBASE CONFIGURATION
+        // Paste your Firebase Web App config values from the Firebase Console:
+        // Project Settings -> General -> Your apps -> Web app -> SDK setup & config
+        // =========================================================================
+        const firebaseConfig = {
+  apiKey: "AIzaSyA4Lschsk1vnl5snsVhGqOdD2YRP5KrPw4",
+  authDomain: "kindred-12414.firebaseapp.com",
+  projectId: "kindred-12414",
+  storageBucket: "kindred-12414.firebasestorage.app",
+  messagingSenderId: "466800209854",
+  appId: "1:466800209854:web:7128609fdd8862fdc093ef"
+};
+
+        // =========================================================================
+        // 2. ALLOWED EMAILS (FOR REFERENCE / DOCUMENTATION ONLY)
+        // Real security enforcement MUST be done in Cloud Firestore Security Rules!
+        // Example Firestore rule:
+        //   allow read, write: if request.auth != null
+        //     && request.auth.token.email_verified == true
+        //     && request.auth.token.email in ['you@gmail.com', 'her@gmail.com'];
+        // =========================================================================
+        const ALLOWED_EMAILS = [
+            "you@gmail.com",
+            "her@gmail.com"
+        ];
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            updateDoc,
+            deleteDoc,
+            doc,
+            onSnapshot,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const googleProvider = new GoogleAuthProvider();
+        googleProvider.setCustomParameters({ prompt: "select_account" });
+
+        // App State
+        let currentUser = null;
+        let unsubscribeNotes = null;
+        let isInitialLoad = true;
+        let allNotes = [];
+        let currentFilter = 'all';
+        let selectedCategory = 'Sweet';
+        let selectedVibe = 'cream';
+
+        const CATEGORIES = [
+            { label: 'Sweet', icon: 'heart' },
+            { label: 'Funny', icon: 'smile' },
+            { label: 'Proud of You', icon: 'star' },
+            { label: 'Thank You', icon: 'sun' },
+            { label: 'Spicy/Cute', icon: 'flame' }
+        ];
+
+        const VIBE_STYLES = {
+            cream: 'bg-white border-sand',
+            rose: 'bg-rose-soft/65 border-rose-dusty/35',
+            sage: 'bg-sage-soft/75 border-sage-muted/35',
+            honey: 'bg-honey-soft/75 border-honey-warm/35',
+            lavender: 'bg-lavender-soft/75 border-lavender-muted/35'
+        };
+
+        // DOM Elements
+        const loadingScreen = document.getElementById('loading-screen');
+        const authView = document.getElementById('auth-view');
+        const restrictedView = document.getElementById('restricted-view');
+        const appView = document.getElementById('app-view');
+        const fabContainer = document.getElementById('fab-container');
+        const notesFeed = document.getElementById('notes-feed');
+        const toastContainer = document.getElementById('toast-container');
+        const authErrorMsg = document.getElementById('auth-error-msg');
+        const statusDot = document.getElementById('status-dot');
+        const connectionLabel = document.getElementById('connection-label');
+
+        // Helpers
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const bgClass = type === 'heart' ? 'bg-rose-deep text-white' : (type === 'error' ? 'bg-red-700 text-white' : 'bg-charcoal text-cream');
+            const iconName = type === 'heart' ? 'heart' : (type === 'error' ? 'alert-circle' : 'sparkles');
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-float text-sm font-medium animate-slide-up ${bgClass}`;
+            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0 ${type === 'heart' ? 'fill-current' : ''}"></i><span>${escapeHTML(message)}</span>`;
+            toastContainer.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function escapeHTML(str = '') {
+            return String(str).replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag] || tag));
+        }
+
+        function getTimestampMs(note) {
+            if (note.createdAt && typeof note.createdAt.toMillis === 'function') {
+                return note.createdAt.toMillis();
+            }
+            if (typeof note.createdAtClient === 'number') {
+                return note.createdAtClient;
+            }
+            return Date.now();
+        }
+
+        function formatTime(ms) {
+            if (!ms) return 'Just now';
+            const diffMins = Math.floor((Date.now() - ms) / 60000);
+            const diffHours = Math.floor(diffMins / 60);
+            const diffDays = Math.floor(diffHours / 24);
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return `${diffMins}m ago`;
+            if (diffHours < 24) return `${diffHours}h ago`;
+            if (diffDays === 1) return 'Yesterday';
+            return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }
+
+        function setView(viewName) {
+            authView.classList.add('hidden');
+            restrictedView.classList.add('hidden');
+            appView.classList.add('hidden');
+            fabContainer.classList.add('hidden');
+
+            if (viewName === 'auth') authView.classList.remove('hidden');
+            if (viewName === 'restricted') restrictedView.classList.remove('hidden');
+            if (viewName === 'app') {
+                appView.classList.remove('hidden');
+                fabContainer.classList.remove('hidden');
+            }
+        }
+
+        function setConnectionStatus(online, labelText) {
+            statusDot.className = `w-2 h-2 rounded-full ${online ? 'bg-sage-muted' : 'bg-amber-500'}`;
+            connectionLabel.textContent = labelText;
+            connectionLabel.className = `text-[11px] font-medium ${online ? 'text-sage-deep' : 'text-amber-700'}`;
+        }
+
+        // Firestore Real-Time Listener on 'compliments' collection
+        function subscribeToCompliments() {
+            if (unsubscribeNotes) unsubscribeNotes();
+            isInitialLoad = true;
+            setConnectionStatus(true, 'Connecting...');
+
+            const colRef = collection(db, 'compliments');
+            unsubscribeNotes = onSnapshot(colRef, (snapshot) => {
+                const fetched = [];
+                snapshot.forEach((docSnap) => {
+                    fetched.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                // Sort newest first in memory
+                fetched.sort((a, b) => getTimestampMs(b) - getTimestampMs(a));
+
+                // Show floating toast when a new note arrives from your partner
+                if (!isInitialLoad) {
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === 'added') {
+                            const data = change.doc.data();
+                            if (data.authorUid && currentUser && data.authorUid !== currentUser.uid) {
+                                const senderFirst = (data.authorName || data.authorEmail || 'Your partner').split(' ')[0];
+                                showToast(`New note from ${senderFirst}!`, 'heart');
+                            }
+                        }
+                    });
+                }
+
+                allNotes = fetched;
+                isInitialLoad = false;
+                setConnectionStatus(true, 'Live sync active');
+                updateStats();
+                renderFeed();
+            }, (error) => {
+                console.error('Firestore listener error:', error);
+                if (error.code === 'permission-denied') {
+                    document.getElementById('restricted-email').textContent = currentUser?.email || 'this account';
+                    setView('restricted');
+                } else {
+                    setConnectionStatus(false, 'Connection issue');
+                    showToast('Could not sync notes. Check your connection.', 'error');
+                }
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('stat-total').textContent = allNotes.length;
+            document.getElementById('stat-favs').textContent = allNotes.filter(n => n.isFavorite).length;
+        }
+
+        function renderFeed() {
+            let filtered = allNotes;
+            if (currentFilter === 'for-me') {
+                filtered = allNotes.filter(n => n.authorUid !== currentUser?.uid);
+            } else if (currentFilter === 'from-me') {
+                filtered = allNotes.filter(n => n.authorUid === currentUser?.uid);
+            } else if (currentFilter === 'favorites') {
+                filtered = allNotes.filter(n => n.isFavorite);
+            }
+
+            if (filtered.length === 0) {
+                notesFeed.innerHTML = `
+                    <div class="bg-white/75 border border-dashed border-sand rounded-3xl p-10 text-center animate-pop-in">
+                        <div class="w-12 h-12 rounded-2xl bg-cream text-taupe mx-auto flex items-center justify-center mb-3">
+                            <i data-lucide="feather" class="w-5 h-5"></i>
+                        </div>
+                        <p class="font-serif text-lg text-charcoal mb-1">No notes here yet</p>
+                        <p class="text-xs text-taupe max-w-xs mx-auto">Tap "Add a Compliment" below to drop a sweet reminder into the jar.</p>
+                    </div>
+                `;
+                lucide.createIcons({ root: notesFeed });
+                return;
+            }
+
+            notesFeed.innerHTML = filtered.map(note => {
+                const isMine = currentUser && note.authorUid === currentUser.uid;
+                const vibeClass = VIBE_STYLES[note.vibe] || VIBE_STYLES.cream;
+                const heartClass = note.isFavorite ? 'fill-rose-deep text-rose-deep' : 'text-taupe hover:text-rose-deep';
+                const authorLabel = isMine ? 'From You' : `From ${escapeHTML(note.authorName || note.authorEmail || 'Partner')}`;
+
+                return `
+                    <article class="group relative rounded-3xl border p-5 sm:p-6 shadow-card transition-all hover:shadow-soft ${vibeClass} animate-slide-up">
+                        <div class="flex items-start justify-between gap-3 mb-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-medium ${isMine ? 'bg-charcoal/5 text-charcoal' : 'bg-rose-soft/85 text-rose-deep'}">
+                                    ${authorLabel}
+                                </span>
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/75 text-taupe border border-sand/50">
+                                    ${escapeHTML(note.category || 'Sweet')}
+                                </span>
+                            </div>
+                            <span class="text-[11px] text-taupe shrink-0">${formatTime(getTimestampMs(note))}</span>
+                        </div>
+
+                        <p class="font-serif text-lg sm:text-xl text-charcoal leading-relaxed whitespace-pre-wrap mb-4">${escapeHTML(note.text)}</p>
+
+                        <div class="flex items-center justify-between pt-3 border-t border-charcoal/5">
+                            <button data-action="favorite" data-id="${note.id}" class="flex items-center gap-1.5 text-xs font-medium text-taupe hover:text-rose-deep transition-colors py-1 px-2 -ml-2 rounded-full hover:bg-white/60">
+                                <i data-lucide="heart" class="w-4 h-4 transition-transform ${heartClass}"></i>
+                                <span>${note.isFavorite ? 'Favorited' : 'Heart'}</span>
+                            </button>
+
+                            ${isMine ? `
+                            <button data-action="delete" data-id="${note.id}" title="Delete your note" class="flex items-center gap-1 text-[11px] text-taupe/70 hover:text-rose-deep transition-colors p-1.5 rounded-full hover:bg-white/60">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                            ` : ''}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons({ root: notesFeed });
+        }
+
+        function renderCategoryPicker() {
+            const container = document.getElementById('category-picker');
+            container.innerHTML = CATEGORIES.map(cat => `
+                <button type="button" data-category="${cat.label}"
+                    class="cat-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium border transition-all ${cat.label === selectedCategory ? 'bg-charcoal text-cream border-charcoal' : 'bg-cream text-taupe border-sand hover:border-charcoal/30'}">
+                    <i data-lucide="${cat.icon}" class="w-3.5 h-3.5"></i>
+                    <span>${cat.label}</span>
+                </button>
+            `).join('');
+            lucide.createIcons({ root: container });
+        }
+
+        function showRandomNote() {
+            if (allNotes.length === 0) {
+                showToast('Add a few notes first to pull from the jar!');
+                return;
+            }
+            const note = allNotes[Math.floor(Math.random() * allNotes.length)];
+            const card = document.getElementById('random-note-card');
+            card.className = `rounded-2xl p-6 mb-6 text-left border ${VIBE_STYLES[note.vibe] || VIBE_STYLES.cream}`;
+            document.getElementById('random-note-text').textContent = note.text || '';
+            const author = note.authorUid === currentUser?.uid ? 'You' : (note.authorName || note.authorEmail || 'Partner');
+            document.getElementById('random-note-meta').textContent = `From ${author} • ${formatTime(getTimestampMs(note))}`;
+            document.getElementById('random-note-tag').textContent = note.category || 'Sweet';
+            document.getElementById('random-modal').classList.remove('hidden');
+        }
+
+        // Auth State Observer
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                const display = user.displayName || user.email || 'Signed in';
+                document.getElementById('header-user-info').textContent = user.email ? `${display} · ${user.email}` : display;
+                document.getElementById('composer-sender').textContent = user.displayName || user.email;
+                setView('app');
+                subscribeToCompliments();
+            } else {
+                if (unsubscribeNotes) {
+                    unsubscribeNotes();
+                    unsubscribeNotes = null;
+                }
+                allNotes = [];
+                setView('auth');
+            }
+
+            loadingScreen.style.opacity = '0';
+            setTimeout(() => loadingScreen.classList.add('hidden'), 400);
+            lucide.createIcons();
+        });
+
+        // UI Event Listeners
+        renderCategoryPicker();
+
+        document.getElementById('google-signin-btn').addEventListener('click', async () => {
+            authErrorMsg.classList.add('hidden');
+            try {
+                await signInWithPopup(auth, googleProvider);
+            } catch (err) {
+                console.error('Google Sign-In error:', err);
+                let msg = 'Could not complete sign-in. Please try again.';
+                if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
+                    msg = 'Popup was blocked or closed. On iPhone/mobile browsers, please allow popups for this site in your browser settings and tap Continue with Google again.';
+                } else if (err.code === 'auth/unauthorized-domain') {
+                    msg = 'This domain is not yet authorized in Firebase Auth. Add your GitHub Pages domain under Authentication → Settings → Authorized domains.';
+                }
+                authErrorMsg.textContent = msg;
+                authErrorMsg.classList.remove('hidden');
+            }
+        });
+
+        const handleSignOut = async () => {
+            try {
+                await signOut(auth);
+                showToast('Signed out.');
+            } catch (err) {
+                showToast('Could not sign out.', 'error');
+            }
+        };
+        document.getElementById('signout-btn').addEventListener('click', handleSignOut);
+        document.getElementById('restricted-signout-btn').addEventListener('click', handleSignOut);
+
+        // Filter Tabs
+        document.getElementById('filter-tabs').addEventListener('click', (e) => {
+            const btn = e.target.closest('.filter-tab');
+            if (!btn) return;
+            currentFilter = btn.dataset.filter;
+            document.querySelectorAll('.filter-tab').forEach(b => {
+                b.className = 'filter-tab shrink-0 px-4 py-2 rounded-full text-xs font-medium transition-all bg-white text-taupe border border-sand hover:text-charcoal flex items-center gap-1.5';
+            });
+            btn.className = 'filter-tab active shrink-0 px-4 py-2 rounded-full text-xs font-medium transition-all bg-charcoal text-cream flex items-center gap-1.5';
+            renderFeed();
+        });
+
+        // Composer Modal
+        const composerModal = document.getElementById('composer-modal');
+        const noteText = document.getElementById('note-text');
+        document.getElementById('open-composer-btn').addEventListener('click', () => {
+            composerModal.classList.remove('hidden');
+            setTimeout(() => noteText.focus(), 100);
+        });
+        document.getElementById('close-composer-btn').addEventListener('click', () => composerModal.classList.add('hidden'));
+        document.getElementById('composer-backdrop').addEventListener('click', () => composerModal.classList.add('hidden'));
+
+        noteText.addEventListener('input', () => {
+            document.getElementById('char-count').textContent = `${noteText.value.length} / 600`;
+        });
+
+        document.getElementById('category-picker').addEventListener('click', (e) => {
+            const btn = e.target.closest('.cat-btn');
+            if (!btn) return;
+            selectedCategory = btn.dataset.category;
+            renderCategoryPicker();
+        });
+
+        document.getElementById('vibe-picker').addEventListener('click', (e) => {
+            const btn = e.target.closest('.vibe-btn');
+            if (!btn) return;
+            selectedVibe = btn.dataset.vibe;
+            document.querySelectorAll('.vibe-btn').forEach(b => {
+                b.classList.remove('border-charcoal');
+                b.classList.add('border-transparent');
+            });
+            btn.classList.remove('border-transparent');
+            btn.classList.add('border-charcoal');
+        });
+
+        // Add Note to Firestore
+        document.getElementById('note-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = noteText.value.trim();
+            if (!text || !currentUser) return;
+
+            const submitBtn = document.getElementById('submit-note-btn');
+            submitBtn.disabled = true;
+
+            try {
+                await addDoc(collection(db, 'compliments'), {
+                    text,
+                    category: selectedCategory,
+                    vibe: selectedVibe,
+                    isFavorite: false,
+                    authorUid: currentUser.uid,
+                    authorName: currentUser.displayName || currentUser.email,
+                    authorEmail: currentUser.email || '',
+                    createdAt: serverTimestamp(),
+                    createdAtClient: Date.now()
+                });
+
+                noteText.value = '';
+                document.getElementById('char-count').textContent = '0 / 600';
+                composerModal.classList.add('hidden');
+                showToast('Dropped into our jar!', 'heart');
+            } catch (err) {
+                console.error('Add note error:', err);
+                if (err.code === 'permission-denied') {
+                    document.getElementById('restricted-email').textContent = currentUser.email || 'this account';
+                    setView('restricted');
+                } else {
+                    showToast('Could not send note. Try again.', 'error');
+                }
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Feed Actions (Favorite & Delete own notes)
+        notesFeed.addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn || !currentUser) return;
+
+            const action = btn.dataset.action;
+            const noteId = btn.dataset.id;
+            const note = allNotes.find(n => n.id === noteId);
+            if (!note) return;
+
+            const noteRef = doc(db, 'compliments', noteId);
+            try {
+                if (action === 'favorite') {
+                    const icon = btn.querySelector('svg');
+                    if (icon) icon.classList.add('animate-heart');
+                    await updateDoc(noteRef, { isFavorite: !note.isFavorite });
+                } else if (action === 'delete' && note.authorUid === currentUser.uid) {
+                    await deleteDoc(noteRef);
+                    showToast('Note removed.');
+                }
+            } catch (err) {
+                console.error('Action error:', err);
+                showToast('Could not update note.', 'error');
+            }
+        });
+
+        // Random Note Modal
+        document.getElementById('random-note-btn').addEventListener('click', showRandomNote);
+        document.getElementById('pull-another-btn').addEventListener('click', showRandomNote);
+        document.getElementById('close-random-btn').addEventListener('click', () => document.getElementById('random-modal').classList.add('hidden'));
+        document.getElementById('random-backdrop').addEventListener('click', () => document.getElementById('random-modal').classList.add('hidden'));
+    </script>
+</body>
+</html>
