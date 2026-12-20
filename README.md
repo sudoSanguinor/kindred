@@ -6,9 +6,11 @@ A private, real-time web app for two partners to share compliments, appreciation
 
 - **Instant Compliment Composer:** Send notes tagged by category (`Sweet`, `Funny`, `Proud of You`, `Thank You`, `Spicy/Cute`).
 - **Real-Time Sync & Alerts:** Notes appear immediately across both devices with an unread **For Me** badge, floating toast notifications, a subtle Web Audio chime, and optional browser notifications.
-- **Likes:** Hearts act as live **Likes** with counts rather than private favorites.
-- **Comments:** Leave threaded comments directly on any compliment.
-- **Filtered Feed:** Browse **All**, **For Me**, **From Me**, and **Liked** notes, and delete your own notes when needed.
+- **Hearts:** Heart any note. Both of you see the count update live.
+- **Comments:** Leave comments directly on any compliment.
+- **Mood Colors:** Give each note a soft card color.
+- **Pull from the Jar:** Draw a random note when you need a reminder.
+- **Filtered Feed:** Browse **All Notes**, **For Me**, **From Me**, and **Hearted** notes, and delete your own notes when needed.
 - **One-Time "What's New" Modal:** Automatically shows release notes once per user after an update is deployed, then stays hidden until the next version bump.
 - **Strict Two-Person Access:** Locked down server-side via Google Sign-In and Firestore Security Rules.
 
@@ -45,7 +47,7 @@ service cloud.firestore {
       allow create: if isPartner()
         && request.resource.data.authorEmail == request.auth.token.email;
       allow update: if isPartner()
-        && request.resource.data.authorEmail == resource.data.authorEmail;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']);
       allow delete: if isPartner()
         && resource.data.authorEmail == request.auth.token.email;
 
@@ -68,3 +70,6 @@ service cloud.firestore {
     }
   }
 }
+```
+
+The `update` rule only lets hearts change, so neither partner can edit the text of a note after it is sent. Changing the rules in this README does not change your live project: publish them in the Firebase Console.
