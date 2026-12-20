@@ -4,25 +4,29 @@ A private, real-time web app for two partners to share compliments, appreciation
 
 ## Features
 
-- **Instant Compliment Composer:** Send notes tagged by category (`Sweet`, `Funny`, `Proud of You`, `Thank You`, `Spicy/Cute`) with mood color accents.
-- **Real-Time Sync:** Notes appear immediately across both devices with floating toast notifications.
-- **Filtered Feed & Favorites:** Browse **All Notes**, **For Me**, **From Me**, and **Favorites**, heart your favorites, and delete your own notes.
-- **Pull from the Jar:** Randomly draw a past note whenever you want a quick pick-me-up.
+- **Instant Compliment Composer:** Send notes tagged by category (`Sweet`, `Funny`, `Proud of You`, `Thank You`, `Spicy/Cute`).
+- **Real-Time Sync & Alerts:** Notes appear immediately across both devices with an unread **For Me** badge, floating toast notifications, a subtle Web Audio chime, and optional browser notifications.
+- **Likes:** Hearts act as live **Likes** with counts rather than private favorites.
+- **Comments:** Leave threaded comments directly on any compliment.
+- **Filtered Feed:** Browse **All**, **For Me**, **From Me**, and **Liked** notes, and delete your own notes when needed.
+- **One-Time "What's New" Modal:** Automatically shows release notes once per user after an update is deployed, then stays hidden until the next version bump.
 - **Strict Two-Person Access:** Locked down server-side via Google Sign-In and Firestore Security Rules.
 
 ## Architecture & Security
 
-Even though the frontend lives on a public GitHub Pages URL and includes the Web `firebaseConfig`, **no data is exposed**:
+Even though the frontend lives on a public GitHub Pages URL and includes the Web `firebaseConfig` inside `<script type="module">`, **no data is exposed**:
 
 - Firebase Web `apiKey` values identify the project—they are not secret admin credentials.
 - Access is strictly enforced **server-side by Cloud Firestore Security Rules**, which require a verified Google account matching one of two hardcoded email addresses. Anyone else receives `permission-denied`.
 - No service account keys, OAuth secrets, or notes are ever stored in this repository.
 
+> **Note on Notifications:** In-app toasts, the unread badge, chime, and browser `Notification` alerts work while the tab/PWA is open. True background lock-screen push notifications (when both phones are closed) require a backend sender such as Firebase Cloud Messaging with a Cloud Function.
+
 ## Setup
 
 ### 1. Firebase Project
 1. Create a project in the [Firebase Console](https://console.firebase.google.com/) and register a **Web app (`</>`)**.
-2. Copy the `firebaseConfig` object and paste it into the `<script type="module">` block at the top of `index.html`.
+2. Copy the `firebaseConfig` object and paste it into the `<script type="module">` block inside `index.html`.
 
 ### 2. Google Sign-In
 1. Go to **Build → Authentication → Sign-in method** and enable **Google**.
@@ -30,14 +34,32 @@ Even though the frontend lives on a public GitHub Pages URL and includes the Web
 
 ### 3. Firestore Database & Security Rules
 1. Go to **Build → Firestore Database**, create a database in **production mode**, and open the **Rules** tab.
-2. Publish the following rule with your two lowercase Gmail addresses:
+2. Publish the following rules with your two lowercase Gmail addresses:
 
 ```javascript
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /compliments/{docId} {
-      allow read, write: if request.auth != null
+      allow read: if isPartner();
+      allow create: if isPartner()
+        && request.resource.data.authorEmail == request.auth.token.email;
+      allow update: if isPartner()
+        && request.resource.data.authorEmail == resource.data.authorEmail;
+      allow delete: if isPartner()
+        && resource.data.authorEmail == request.auth.token.email;
+
+      match /comments/{commentId} {
+        allow read: if isPartner();
+        allow create: if isPartner()
+          && request.resource.data.authorEmail == request.auth.token.email;
+        allow delete: if isPartner()
+          && resource.data.authorEmail == request.auth.token.email;
+      }
+    }
+
+    function isPartner() {
+      return request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.email in [
           'your.email@gmail.com',
